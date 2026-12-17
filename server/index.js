@@ -2,7 +2,7 @@ import 'dotenv/config'; import fs from 'fs';
 import express from 'express'; import cors from 'cors'; import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs'; import jwt from 'jsonwebtoken'; import crypto from 'crypto';
 const { Schema, model } = mongoose, T = { timestamps: true }, ref = n => ({ type: Schema.Types.ObjectId, ref: n });
-const Package = model('Package', new Schema({ name: String, slug: { type: String, unique: true }, description: String, price: Number, billingPeriod: { type: String, enum: ['monthly', 'yearly'], default: 'yearly' }, maxStudents: Number, maxBranches: Number, features: [String], isActive: { type: Boolean, default: true }, sortOrder: { type: Number, default: 0 } }, T));
+const Package = model('Package', new Schema({ name: String, slug: { type: String, unique: true }, description: String, price: Number, billingPeriod: { type: String, enum: ['monthly', 'yearly', 'lifetime'], default: 'yearly' }, maxStudents: Number, maxBranches: Number, features: [String], isActive: { type: Boolean, default: true }, sortOrder: { type: Number, default: 0 } }, T));
 const School = model('School', new Schema({ name: String, slug: { type: String, unique: true }, customDomain: String, package: ref('Package'), ownerUser: ref('User'), status: { type: String, enum: ['active', 'suspended', 'trial'], default: 'active' } }, T));
 const Order = model('Order', new Schema({ orderNumber: { type: String, unique: true }, package: ref('Package'), school: ref('School'), schoolName: String, schoolSlug: String, buyerName: String, buyerEmail: String, buyerPhone: String, amount: Number, paymentMethod: { type: String, default: 'manual' }, adminNote: String, status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' }, paidAt: Date }, T));
 const User = model('User', new Schema({ name: String, email: String, username: String, password: String, role: String, school: ref('School') }, T));
@@ -88,7 +88,7 @@ app.post('/api/billing/sms/test', auth, a(async (req, res) => {
   if (!/^01\d{9}$/.test(req.body.phone || '')) return res.status(422).json({ message: 'Enter a valid 11-digit number.' });
   res.json({ message: 'Test SMS queued (demo mode, nothing was sent).' });
 }));
-const DEF = (() => { try { return JSON.parse(fs.readFileSync(new URL('./saasContent.json', import.meta.url))); } catch { return { brand_name: 'School Software', brand_tagline: 'School Management', login_label: 'Login', login_href: '/login', register_label: 'Register', register_href: '/checkout', nav: [{ label: 'Home', href: '/' }, { label: 'Pricing', href: '/pricing' }], hero_title: 'Everything your school needs in one place', demos: [1, 2, 3, 4].map(n => ({ theme: String(n), title: 'Design ' + n, text: 'School website theme ' + n, image: '', href: '/demo/' + n })) }; } })();
+const DEF = (() => { try { return JSON.parse(fs.readFileSync(new URL('./saasContent.json', import.meta.url))); } catch { return {}; } })(); // the client fills in the Bangla defaults
 app.get('/api/frontend', auth, a(async (q, s) => s.json({ content: { ...DEF, ...(await getS('frontend', {})) } })));
 app.put('/api/frontend', auth, a(async (req, s) => { await setS('frontend', req.body); s.json({ ok: true }); }));
 
